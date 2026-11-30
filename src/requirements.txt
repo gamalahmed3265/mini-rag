@@ -3,3 +3,4 @@ uvivorn=
 python-mutipart
 python-dotenv
 pydantic-settings
+python-multipart
