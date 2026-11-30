@@ -1,7 +1,9 @@
 fastapi=
 uvivorn==
-python-mutipart=
-python-dotenv=
-pydantic-settings=
-python-multipart=
-aiofiles=
+python-mutipart==
+python-dotenv==
+pydantic-settings==
+python-multipart==
+aiofiles==
+langchain==
+PyMuPDF==
