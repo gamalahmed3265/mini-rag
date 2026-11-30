@@ -72,9 +72,14 @@ async def process_endpoint(project_id:str,proceess_request:ProceessRequest):
         overlap_size=overlap_size)
     
     if file_chunks is None or len(file_chunks)==0:
-        return JSONResponse(
-            status_code=status.HTTP_400_BAD_REQUEST
-            content={
-                "signal":ReponseSignal.PROCESSING_FAILED.value})
         
+        return JSONResponse(
+            content={
+                    "signal":ReponseSignal.PROCESSING_FAILED.value
+                },
+            status_code=status.HTTP_400_BAD_REQUEST
+        )
     return file_chunks
+
+
+
