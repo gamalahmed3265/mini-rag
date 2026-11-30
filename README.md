@@ -79,3 +79,4 @@ pause
 
 fastapi boilerplate
 
+aiofiles
