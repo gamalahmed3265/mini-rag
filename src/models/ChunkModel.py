@@ -6,11 +6,33 @@ from pymongo import InsertOne
 
 
 class ChunkModel(BaseDataModel):
-    def __init__(self, db_client):
+    def __init__(self, db_client:object):
         super().__init__(db_client)
         
         self.collection=self.db_client[DataBaseEnum.COLLECTION_CHUNK_NAME.value]
+    @classmethod
+    async def create_instance(cls,db_client):
+        instance=cls(db_client)
         
+        await instance.init_collection()
+
+        return instance
+    
+    async def init_collection(self):
+        all_collection=await self.db_client.list_collection_names()
+
+        if DataBaseEnum.COLLECTION_CHUNK_NAME.value not in all_collection:
+            self.collection=self.db_client[DataBaseEnum.COLLECTION_CHUNK_NAME.value]
+            indedes=DataChunk.get_indexes(
+                index["key"],
+                name=index["name"],
+                unique=index["unique"]
+            )
+
+            for index in indedes:
+                await self.collection.create_index()
+                
+
     async def create_chunk(self,chunk:DataChunk):
         result=await self.collection.insert_one(chunk.model_dump(by_alias=True,exclude_unset=True))
         chunk._id=result.inserted_id
