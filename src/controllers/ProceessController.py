@@ -1,7 +1,7 @@
 from .BaseController import BaseController
 from .ProjectController import ProjectController
 import os 
-from langchain_community.document_loaders import TextLoader,PyMuPDFLoader ,r
+from langchain_community.document_loaders import TextLoader,PyMuPDFLoader
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from models import ProceessingEnum
 
@@ -21,17 +21,24 @@ class ProceessController(BaseController):
             self.project_path,
             file_id
         )
+        # check file is exist
+        if not os.path.exists(file_path):
+            return None
+        
         if file_ext == ProceessingEnum.TXT.value:
             return TextLoader(file_path,encoding="utf-8")
         if file_ext == ProceessingEnum.PDF.value:
-            return TextLoader(file_path,encoding="utf-8")
+            return PyMuPDFLoader(file_path,)
             
         return None
     
     def get_file_content(self,file_id:str):
         loader=self.get_file_loader(file_id)
-        
-        return loader.load()
+        # check loader is exist
+        if loader:
+            return loader.load()
+        else:
+            return None
     
     def process_file_content(self,file_content:list,file_id:str,
                                 chunk_size:int=100,overlap_size:int=20):
