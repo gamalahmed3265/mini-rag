@@ -21,14 +21,14 @@ class AssetModel(BaseDataModel):
 
         if DataBaseEnum.COLLECTION_ASSET_NAME.value not in all_collection:
             self.collection=self.db_client[DataBaseEnum.COLLECTION_ASSET_NAME.value]
-            indedes=Asset.get_indexes(
-                index["key"],
-                name=index["name"],
-                unique=index["unique"]
-            )
+            indexes=Asset.get_indexes()
 
-            for index in indedes:
-                await self.collection.create_index()
+            for index in indexes:
+                await self.collection.create_index(
+                    index["key"],
+                    name=index["name"],
+                    unique=index["unique"]
+                )
                 
     async def create_Asset(self,asset:Asset):
         result=await self.collection.insert_one(asset.model_dump(by_alias=True,exclude_unset=True))
@@ -36,7 +36,7 @@ class AssetModel(BaseDataModel):
         return asset
     
     async def get_all_project_assets(self,asset_project_id:str,asset_type:str):
-        records= self.collection.find({
+        records= await self.collection.find({
             "asset_project_id":ObjectId(asset_project_id) if isinstance (asset_project_id,str) else asset_project_id,
             "asset_type":asset_type
         }).to_list(length=None)
@@ -46,10 +46,10 @@ class AssetModel(BaseDataModel):
             for record in records
         ]
     async def get_asset_record(self,asset_project_id:str,asset_name:str):
-        record= self.collection.find_one({
+        record= await self.collection.find_one({
             "asset_project_id":ObjectId(asset_project_id) if isinstance (asset_project_id,str) else asset_project_id,
             "asset_name":asset_name
-        }).to_list(length=None)
+        })
 
         if record:
             return Asset(**record)

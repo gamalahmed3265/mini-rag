@@ -23,14 +23,14 @@ class ChunkModel(BaseDataModel):
 
         if DataBaseEnum.COLLECTION_CHUNK_NAME.value not in all_collection:
             self.collection=self.db_client[DataBaseEnum.COLLECTION_CHUNK_NAME.value]
-            indedes=DataChunk.get_indexes(
-                index["key"],
-                name=index["name"],
-                unique=index["unique"]
-            )
+            indexes=DataChunk.get_indexes()
 
-            for index in indedes:
-                await self.collection.create_index()
+            for index in indexes:
+                await self.collection.create_index(
+                    index["key"],
+                    name=index["name"],
+                    unique=index["unique"]
+                )
                 
 
     async def create_chunk(self,chunk:DataChunk):
@@ -68,4 +68,4 @@ class ChunkModel(BaseDataModel):
             "chunk_project_id":project_id
         })
         
-        return result.deleted_count()
+        return result.deleted_count

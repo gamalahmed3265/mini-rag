@@ -28,7 +28,7 @@ async def upload_data(request:Request,project_id:str,
                     file:UploadFile,
                     app_settings:Settings=Depends(get_settings)):
     
-    project_model=await ProjectModel.create_project(db_client=request.app.db_client)
+    project_model=await ProjectModel.create_instance(db_client=request.app.db_client)
     
     project=await project_model.get_project_or_create_one(project_id=project_id)
     # validate the file properties
@@ -57,7 +57,7 @@ async def upload_data(request:Request,project_id:str,
                 "signal":ReponseSignal.FILE_UPLOAD_FAILED.value,
                 })
     # store asset in database
-    asset_model=await AssetModel.create_project(db_client=request.app.db_client)
+    asset_model=await AssetModel.create_instance(db_client=request.app.db_client)
 
     asset_resource=Asset(
         asset_project_id=project.id,
@@ -90,7 +90,7 @@ async def process_endpoint(request:Request,project_id:str,proceess_request:Proce
     overlap_size=proceess_request.overlap_size
     do_reset=proceess_request.do_reset
     
-    asset_model=await AssetModel.create_project(db_client=request.app.db_client)
+    asset_model=await AssetModel.create_instance(db_client=request.app.db_client)
     
     project_files_ids={}
     if proceess_request.file_id:
@@ -134,7 +134,7 @@ async def process_endpoint(request:Request,project_id:str,proceess_request:Proce
             )
     # delete_chunks
     if do_reset==1:
-        _=await chunk_model.delete_chunks_by_project_id(project_id=project_id)
+        _=await chunk_model.delete_chunks_by_project_id(project_id=project.id)
         
     for asset_id,file_id in project_files_ids.items():
         file_content=proceess_controller.get_file_content(file_id)
@@ -161,16 +161,16 @@ async def process_endpoint(request:Request,project_id:str,proceess_request:Proce
         
         file_chunks_recorders=[
             DataChunk(
-                chunk_metadata=chunk.chunk_metadata,
+                chunk_text=chunk.page_content,
+                chunk_metadata=chunk.metadata,
                 chunk_order=i+1,
-                chunk_project_id=chunk.chunk_project_id,
-                chunk_text=project.id,
+                chunk_project_id=project.id,
                 chunk_asset_id=asset_id
             )
             for i,chunk in enumerate(file_chunks)
         ]        
 
-        no_records+=chunk_model.insrt_many_chunks(chunks=file_chunks_recorders)
+        no_records+=await chunk_model.insrt_many_chunks(chunks=file_chunks_recorders)
         no_files+=1
         
     return JSONResponse(

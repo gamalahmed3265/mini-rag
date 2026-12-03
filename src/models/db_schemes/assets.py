@@ -6,12 +6,12 @@ from datetime import datetime
 
 class Asset(BaseModel):
     id:Optional[ObjectId]=Field(None,alias="_id")
-    asset_project_id=ObjectId
+    asset_project_id:ObjectId
     asset_type:str=Field(...,min_length=1)
     asset_name:str=Field(...,min_length=1)
-    asset_size:str=Field(ge=0,default=None)
-    asset_config=Field(default=None)
-    asset_push_at:datetime=Field(default=datetime.utcnow)
+    asset_size:Optional[int]=Field(ge=0,default=None)
+    asset_config:Optional[dict]=Field(default=None)
+    asset_push_at:datetime=Field(default_factory=datetime.utcnow)
     
     
     

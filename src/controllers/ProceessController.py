@@ -58,7 +58,7 @@ class ProceessController(BaseController):
             for rec in file_content
         ]
         
-        chunks=text_splitter.create_docuemnts(
+        chunks=text_splitter.create_documents(
             file_content_texts,
             metadatas=file_content_metadata
         )

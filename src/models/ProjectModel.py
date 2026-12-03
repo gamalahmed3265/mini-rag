@@ -22,14 +22,14 @@ class ProjectModel(BaseDataModel):
 
         if DataBaseEnum.COLLECTION_PROJECT_NAME.value not in all_collection:
             self.collection=self.db_client[DataBaseEnum.COLLECTION_PROJECT_NAME.value]
-            indedes=Project.get_indexes(
-                index["key"],
-                name=index["name"],
-                unique=index["unique"]
-            )
+            indexes=Project.get_indexes()
 
-            for index in indedes:
-                await self.collection.create_index()
+            for index in indexes:
+                await self.collection.create_index(
+                    index["key"],
+                    name=index["name"],
+                    unique=index["unique"]
+                )
                 
     async def create_project(self,project:Project):
         result=await self.collection.insert_one(project.model_dump(by_alias=True,exclude_unset=True))
@@ -56,7 +56,7 @@ class ProjectModel(BaseDataModel):
         
         # calculate total numbers of pages
         total_pages=total_documents//page_size
-        if total_pages %page_size>0:
+        if total_documents %page_size>0:
             total_pages+=1
             
         cursor=self.collection.find().skip((page-1)*page_size).limit(page_size)
