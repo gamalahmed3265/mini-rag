@@ -1,22 +1,116 @@
+name: mini-rag
+
+x-logging: &default-logging
+  driver: "json-file"
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   mongodb:
     image: mongo:7-jammy
-    container_name: mongodb
+    container_name: mini-rag-mongodb
+    restart: unless-stopped
+    # Bound to localhost so MongoDB is never exposed to public interfaces on VPS hosts
     ports:
-      - "27017:27017"
+      - "127.0.0.1:${MONGO_PORT:-27017}:27017"
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_INITDB_ROOT_USERNAME}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_INITDB_ROOT_PASSWORD}
     volumes:
       - mongodata:/data/db
-
-    environment:
-      - MONGO_INITDB_ROOT_USERNAME=${MONGO_INITDB_ROOT_USERNAME}
-      - MONGO_INITDB_ROOT_PASSWORD=${MONGO_INITDB_ROOT_PASSWORD}
+      - mongoconfig:/data/configdb
     networks:
       - backend
-    restart: always
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 1G
+    logging: *default-logging
 
+  fastapi:
+    build:
+      context: ../src
+      dockerfile: ../docker/Dockerfile
+    image: mini-rag-api:latest
+    container_name: mini-rag-fastapi
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${APP_PORT:-8000}:8000"
+    environment:
+      APP_NAME: ${APP_NAME:-mini-RAG}
+      APP_VERSTION: ${APP_VERSTION:-0.1.0}
+      OPEN_API_KEY: ${OPEN_API_KEY:-}
+      FILE_ALLOWED_TYPES: ${FILE_ALLOWED_TYPES:-["text/plain","application/pdf"]}
+      FILE_MAX_SIZE: ${FILE_MAX_SIZE:-10}
+      FILE_DEFAULT_CHUNK_SIZE: ${FILE_DEFAULT_CHUNK_SIZE:-512000}
+      MONGODB_URL: mongodb://${MONGO_INITDB_ROOT_USERNAME}:${MONGO_INITDB_ROOT_PASSWORD}@mongodb:27017/?authSource=admin
+      MONGODB_DATABASE: ${MONGODB_DATABASE:-mini-rag}
+      WEB_CONCURRENCY: ${GUNICORN_WORKERS:-2}
+    volumes:
+      - app_assets:/app/assets/files
+    depends_on:
+      mongodb:
+        condition: service_healthy
+    networks:
+      - backend
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/', timeout=4)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 1G
+    logging: *default-logging
+
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: mini-rag-nginx
+    restart: unless-stopped
+    ports:
+      - "${NGINX_PORT:-80}:80"
+    volumes:
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      fastapi:
+        condition: service_healthy
+    networks:
+      - backend
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1/nginx-health || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          cpus: "0.50"
+          memory: 256M
+    logging: *default-logging
 
 networks:
   backend:
+    driver: bridge
 
 volumes:
   mongodata:
+  mongoconfig:
+  app_assets:

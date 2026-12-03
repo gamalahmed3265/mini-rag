@@ -1,13 +1,29 @@
-fastapi
-uvicorn
-python-dotenv
-pydantic-settings
-python-multipart
-aiofiles
+# =============================================================================
+# Mini-RAG Production Dependencies
+# Compatible with Python 3.9 - 3.12 (Windows local dev & Linux Docker runtime)
+# =============================================================================
+
+# --- Web Framework & Production ASGI/WSGI Servers ---
+fastapi==0.128.8
+uvicorn==0.39.0
+gunicorn==23.0.0; sys_platform != 'win32'
+
+# --- Configuration, Data Validation & Multipart Uploads ---
+pydantic==2.13.5
+pydantic-settings==2.11.0
+python-dotenv==1.2.1
+python-multipart==0.0.20
+
+# --- Async File I/O & MongoDB Driver ---
+aiofiles==25.1.0
+motor==3.7.1
+pymongo==4.18.3
+
+# --- Document Loaders & Text Chunking (RAG Pipeline) ---
+# Pinned to pure-Python langchain-core (<0.3.70) for cross-platform reliability
 langchain==0.3.25
 langchain-community==0.3.24
 langchain-core==0.3.60
 langchain-text-splitters==0.3.8
 langsmith==0.3.42
-PyMuPDF
-motor
+PyMuPDF==1.26.5

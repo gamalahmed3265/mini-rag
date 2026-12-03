@@ -116,3 +116,7 @@ Dockerfile
 
 # Server Credentials
 /credentials/*
+
+# Local uploaded runtime assets & sample test files
+assets/files/*
+test.txt
